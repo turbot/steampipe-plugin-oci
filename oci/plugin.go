@@ -200,6 +200,7 @@ func Plugin(ctx context.Context) *plugin.Plugin {
 			"oci_resourcemanager_stack":                                    tableOciResourceManagerStack(ctx),
 			"oci_service_catalog_private_application":                      tableOciServiceCatalogPrivateApplication(ctx),
 			"oci_streaming_stream":                                         tableOciStreamingStream(ctx),
+			"oci_usage_cost_daily":                                         tableUsageCostDaily(ctx),
 			"oci_vault_secret":                                             tableVaultSecret(ctx),
 		},
 	}

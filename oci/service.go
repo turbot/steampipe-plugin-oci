@@ -56,6 +56,7 @@ import (
 	"github.com/oracle/oci-go-sdk/v65/resourcesearch"
 	"github.com/oracle/oci-go-sdk/v65/servicecatalog"
 	"github.com/oracle/oci-go-sdk/v65/streaming"
+	"github.com/oracle/oci-go-sdk/v65/usageapi"
 	"github.com/oracle/oci-go-sdk/v65/vault"
 	"github.com/turbot/go-kit/types"
 	"github.com/turbot/steampipe-plugin-sdk/v6/connection"
@@ -110,6 +111,7 @@ type session struct {
 	ResourceSearchClient                  resourcesearch.ResourceSearchClient
 	ServiceCatalogClient                  servicecatalog.ServiceCatalogClient
 	StreamAdminClient                     streaming.StreamAdminClient
+	UsageAPIClient                        usageapi.UsageapiClient
 	VaultClient                           vault.VaultsClient
 	VirtualNetworkClient                  core.VirtualNetworkClient
 	CloudMigrationsClient                 cloudmigrations.MigrationClient
@@ -1886,6 +1888,31 @@ func streamAdminService(ctx context.Context, d *plugin.QueryData, region string)
 	// save session in cache
 	_ = d.ConnectionCache.Set(ctx, serviceCacheKey, sess)
 
+	return sess, nil
+}
+
+// usageAPIService uses one client per connection. The Usage API covers the whole tenancy.
+func usageAPIService(ctx context.Context, d *plugin.QueryData) (*session, error) {
+	const cacheKey = "usage-api"
+	if cached, ok := d.ConnectionCache.Get(ctx, cacheKey); ok {
+		return cached.(*session), nil
+	}
+
+	provider, err := getProvider(ctx, d.ConnectionCache, "", GetConfig(d.Connection))
+	if err != nil {
+		return nil, err
+	}
+	client, err := usageapi.NewUsageapiClientWithConfigurationProvider(provider)
+	if err != nil {
+		return nil, err
+	}
+	tenantID, err := provider.TenancyOCID()
+	if err != nil {
+		return nil, err
+	}
+
+	sess := &session{TenancyID: tenantID, UsageAPIClient: client}
+	_ = d.ConnectionCache.Set(ctx, cacheKey, sess)
 	return sess, nil
 }
 
